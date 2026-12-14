@@ -2892,7 +2892,17 @@ function Header({ view, onBack, isFavorite, onToggleFavorite, onEdit, editDisabl
     // so this header's own "一覧へ" button would just be a second, redundant
     // back control stacked right above it — skip rendering this header at
     // all for that view.
-    return (React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 22, minHeight: 48 } }, view !== "list" && view !== "calendar" ? (React.createElement(React.Fragment, null,
+    // 詳細・編集画面では、スクロールしても「一覧へ」・ブックマーク・編集・削除が
+    // 画面の上に残るようにヘッダーを固定する。
+    const stickyHeader = view !== "list" && view !== "calendar";
+    const headerStyle = stickyHeader
+        ? {
+            display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 48,
+            position: "sticky", top: 0, zIndex: 30, background: COLORS.paper,
+            margin: "-22px -18px 14px", padding: "calc(22px + env(safe-area-inset-top, 0px)) 18px 8px",
+        }
+        : { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 22, minHeight: 48 };
+    return (React.createElement("div", { style: headerStyle }, view !== "list" && view !== "calendar" ? (React.createElement(React.Fragment, null,
         React.createElement("button", { onClick: onBack, style: {
                 background: "none",
                 border: "none",
