@@ -42,7 +42,21 @@ function entryRole(entry) {
         return { label: "副菜", color: "#3F7A4E", bg: "#DFF0E1" };
     if (SOUP_CATEGORIES.includes(entry.dishCategory))
         return { label: "スープ", color: "#3E6E8E", bg: "#E3EEF4" };
+    if (entry.dishCategory === "デザート")
+        return { label: "デザート", color: "#A8527F", bg: "#F8E7F0" };
     return null;
+}
+// 献立編集での並び順(左から): 主菜 → 副菜 → スープ → デザート → その他
+function roleRank(entry) {
+    if (MAIN_CATEGORIES.includes(entry.dishCategory))
+        return 0;
+    if (SIDE_CATEGORIES.includes(entry.dishCategory))
+        return 1;
+    if (SOUP_CATEGORIES.includes(entry.dishCategory))
+        return 2;
+    if (entry.dishCategory === "デザート")
+        return 3;
+    return 4;
 }
 // Meal-plan entries store a snapshot of {recipeId,title,imageUrl,...} taken
 // when the dish was added to a day — so if the recipe's photo or title is
@@ -541,7 +555,8 @@ export function CalendarView({ recipes, mealPlan, onAddEntry, onRemoveEntry, onS
         const pool = MAIN_CATEGORIES.includes(old.dishCategory) ? MAIN_CATEGORIES
             : SIDE_CATEGORIES.includes(old.dishCategory) ? SIDE_CATEGORIES
             : SOUP_CATEGORIES.includes(old.dishCategory) ? SOUP_CATEGORIES
-                : null;
+                : old.dishCategory === "デザート" ? ["デザート"]
+                    : null;
         if (!pool)
             return;
         const already = new Set(entries.map((e) => e.recipeId));
@@ -637,10 +652,11 @@ export function CalendarView({ recipes, mealPlan, onAddEntry, onRemoveEntry, onS
                         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 6 } },
                             (() => {
                                 // 主菜・副菜・スープの決まった枠は置かず、入っている料理をそのまま
-                                // 並べる(副菜が4品、などもOK)。空きがあれば追加用のカードを1枚出す。
-                                const cards = entries.map((e) => React.createElement(DishCard, { key: e.recipeId, entry: liveEntry(e, recipesById), onSelectRecipe: onSelectRecipe, onRemoveEntry: (recipeId) => onRemoveEntry(dateStr, recipeId), onSwapEntry: (recipeId) => swapEntry(dateStr, recipeId) }));
-                                if (entries.length < MAX_DAY_ENTRIES) {
-                                    cards.push(React.createElement(EmptySlotCard, { key: "add", roleLabel: null, onAdd: () => setAddSlotFor({ dateStr, pool: null }) }));
+                                // 並べる(副菜が4品、などもOK)。空きは「追加する」のカードで埋めて、枠は常に4つ見せる。
+                                const cards = [...entries].sort((a, b) => roleRank(a) - roleRank(b)).map((e) => React.createElement(DishCard, { key: e.recipeId, entry: liveEntry(e, recipesById), onSelectRecipe: onSelectRecipe, onRemoveEntry: (recipeId) => onRemoveEntry(dateStr, recipeId), onSwapEntry: (recipeId) => swapEntry(dateStr, recipeId) }));
+                                // 枠は常に4つ。空いている分は「追加する」のカードで埋める。
+                                for (let n = entries.length; n < MAX_DAY_ENTRIES; n++) {
+                                    cards.push(React.createElement(EmptySlotCard, { key: `add-${n}`, roleLabel: null, onAdd: () => setAddSlotFor({ dateStr, pool: null }) }));
                                 }
                                 return cards;
                             })()));
