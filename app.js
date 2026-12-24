@@ -4239,6 +4239,13 @@ function DraftEditor({ draft, setDraft, onSave, onDiscard, saveError, mode = "cr
         React.createElement("textarea", { value: draft.steps.join("\n"), onChange: (e) => update({ steps: e.target.value.split("\n") }), placeholder: "①材料を切る\n②炒める\n③盛り付ける", rows: 8, style: { ...inputStyle, resize: "vertical", lineHeight: 1.8 } }),
         React.createElement("label", { style: { ...fieldLabelStyle, marginTop: 16 } }, "\u30E1\u30E2"),
         React.createElement("textarea", { value: draft.memo, onChange: (e) => update({ memo: e.target.value }), rows: 2, style: { ...inputStyle, resize: "vertical" } }),
+        // 写真・文章・手入力で追加したレシピにも、元の投稿のURLを持たせられるようにする
+        // (入れておくと、レシピ詳細に「元の投稿を見る」が出る)。編集画面でも同じ欄を使う。
+        React.createElement("label", { style: { ...fieldLabelStyle, marginTop: 16 } }, "元のレシピのURL(任意)"),
+        React.createElement("input", { type: "url", inputMode: "url", autoCapitalize: "off", autoCorrect: "off", value: draft.sourceUrl || "", onChange: (e) => {
+                const v = e.target.value;
+                update(v.trim() ? { sourceUrl: v, sourceType: detectSource(v.trim()) } : { sourceUrl: v });
+            }, placeholder: "https://...", style: inputStyle }),
         saveError && (React.createElement("div", { style: errorBoxStyle },
             React.createElement(AlertCircle, { size: 15 }),
             " ",

@@ -101,12 +101,12 @@ function EmptySlotCard({ roleLabel, onAdd }) {
     const role = roleLabel === "主菜" ? { label: "主菜", color: "#C0604A", bg: "#FBEAE5" }
         : roleLabel === "副菜" ? { label: "副菜", color: "#3F7A4E", bg: "#DFF0E1" }
         : roleLabel === "スープ" ? { label: "スープ", color: "#3E6E8E", bg: "#E3EEF4" }
-            : { label: roleLabel, color: COLORS.inkSoft, bg: COLORS.chipBg };
+            : { label: roleLabel || "", color: COLORS.inkSoft, bg: COLORS.chipBg };
     return React.createElement("button", { onClick: onAdd, style: {
             borderRadius: 12, border: `1.5px dashed ${COLORS.line}`, background: "none", padding: 0, cursor: "pointer",
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, height: 98,
         } },
-        React.createElement("span", { style: { fontSize: 9, fontWeight: 800, color: role.color, background: role.bg, borderRadius: 5, padding: "1px 5px" } }, role.label),
+        role.label && React.createElement("span", { style: { fontSize: 9, fontWeight: 800, color: role.color, background: role.bg, borderRadius: 5, padding: "1px 5px" } }, role.label),
         React.createElement(Plus, { size: 14, color: COLORS.inkSoft }),
         React.createElement("span", { style: { fontSize: 9.5, color: COLORS.inkSoft, fontWeight: 700 } }, "\u8FFD\u52A0\u3059\u308B"));
 }
@@ -636,21 +636,13 @@ export function CalendarView({ recipes, mealPlan, onAddEntry, onRemoveEntry, onS
                                 } }, React.createElement(Trash2, { size: 12 }), "\u524A\u9664")),
                         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 6 } },
                             (() => {
-                                const { mainEntry, sideEntry, soupEntry, freeEntry } = daySlots(entries);
-                                return [
-                                    mainEntry
-                                        ? React.createElement(DishCard, { key: "main", entry: liveEntry(mainEntry, recipesById), roleLabel: "\u4E3B\u83DC", onSelectRecipe: onSelectRecipe, onRemoveEntry: (recipeId) => onRemoveEntry(dateStr, recipeId), onSwapEntry: (recipeId) => swapEntry(dateStr, recipeId) })
-                                        : React.createElement(EmptySlotCard, { key: "main", roleLabel: "\u4E3B\u83DC", onAdd: () => setAddSlotFor({ dateStr, pool: MAIN_CATEGORIES }) }),
-                                    sideEntry
-                                        ? React.createElement(DishCard, { key: "side", entry: liveEntry(sideEntry, recipesById), roleLabel: "\u526F\u83DC", onSelectRecipe: onSelectRecipe, onRemoveEntry: (recipeId) => onRemoveEntry(dateStr, recipeId), onSwapEntry: (recipeId) => swapEntry(dateStr, recipeId) })
-                                        : React.createElement(EmptySlotCard, { key: "side", roleLabel: "\u526F\u83DC", onAdd: () => setAddSlotFor({ dateStr, pool: SIDE_CATEGORIES }) }),
-                                    soupEntry
-                                        ? React.createElement(DishCard, { key: "soup", entry: liveEntry(soupEntry, recipesById), roleLabel: "\u30B9\u30FC\u30D7", onSelectRecipe: onSelectRecipe, onRemoveEntry: (recipeId) => onRemoveEntry(dateStr, recipeId), onSwapEntry: (recipeId) => swapEntry(dateStr, recipeId) })
-                                        : React.createElement(EmptySlotCard, { key: "soup", roleLabel: "\u30B9\u30FC\u30D7", onAdd: () => setAddSlotFor({ dateStr, pool: SOUP_CATEGORIES }) }),
-                                    freeEntry
-                                        ? React.createElement(DishCard, { key: "free", entry: liveEntry(freeEntry, recipesById), onSelectRecipe: onSelectRecipe, onRemoveEntry: (recipeId) => onRemoveEntry(dateStr, recipeId) })
-                                        : React.createElement(EmptySlotCard, { key: "free", roleLabel: "\u3082\u30461\u54C1", onAdd: () => setAddSlotFor({ dateStr, pool: null }) }),
-                                ];
+                                // 主菜・副菜・スープの決まった枠は置かず、入っている料理をそのまま
+                                // 並べる(副菜が4品、などもOK)。空きがあれば追加用のカードを1枚出す。
+                                const cards = entries.map((e) => React.createElement(DishCard, { key: e.recipeId, entry: liveEntry(e, recipesById), onSelectRecipe: onSelectRecipe, onRemoveEntry: (recipeId) => onRemoveEntry(dateStr, recipeId), onSwapEntry: (recipeId) => swapEntry(dateStr, recipeId) }));
+                                if (entries.length < MAX_DAY_ENTRIES) {
+                                    cards.push(React.createElement(EmptySlotCard, { key: "add", roleLabel: null, onAdd: () => setAddSlotFor({ dateStr, pool: null }) }));
+                                }
+                                return cards;
                             })()));
                 }))),
         mode === "edit" && editDays.length > 0 && React.createElement("button", {
@@ -677,8 +669,6 @@ export function CalendarView({ recipes, mealPlan, onAddEntry, onRemoveEntry, onS
                     return "このレシピはこの日にすでに入っています。";
                 if (dayEntries.length >= MAX_DAY_ENTRIES)
                     return `この日は登録数の上限(${MAX_DAY_ENTRIES}品)に達しています。`;
-                if (newEntryWouldBeHidden(dayEntries, recipe))
-                    return "この日の「もう1品」の枠がすでに使われているので、このジャンルのレシピは追加できません。";
                 onAddEntry(addSlotFor.dateStr, recipe);
                 setAddSlotFor(null);
                 return null;
