@@ -2804,6 +2804,24 @@ function RecipeNotebook({ apiKey, jinaApiKey, categoryOrder, applianceOrder, ini
         const timer = setTimeout(() => setDetailNotFoundTimedOut(true), 10000);
         return () => clearTimeout(timer);
     }, [view, selectedId, selected]);
+    // 一覧でスクロールした位置のまま詳細が開くと、上のボタンが見えないので、先頭に戻す
+    // 画面の切り替え直後は中身の高さがまだ変わるので、描画後にもう一度、念のため戻す。
+    useEffect(() => {
+        if (view === "list" || view === "calendar")
+            return undefined;
+        const toTop = () => {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+        };
+        toTop();
+        const raf = requestAnimationFrame(toTop);
+        const timer = setTimeout(toTop, 80);
+        return () => {
+            cancelAnimationFrame(raf);
+            clearTimeout(timer);
+        };
+    }, [view, selectedId]);
     return (React.createElement("div", { style: {
             minHeight: "100vh",
             background: COLORS.paper,
@@ -2897,9 +2915,12 @@ function Header({ view, onBack, isFavorite, onToggleFavorite, onEdit, editDisabl
     const stickyHeader = view !== "list" && view !== "calendar";
     const headerStyle = stickyHeader
         ? {
-            display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 48,
-            position: "sticky", top: 0, zIndex: 30, background: COLORS.paper,
-            margin: "-22px -18px 14px", padding: "calc(22px + env(safe-area-inset-top, 0px)) 18px 8px",
+            display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 52,
+            position: "sticky", top: 0, zIndex: 30,
+            margin: "0 -18px 14px", padding: "calc(env(safe-area-inset-top, 0px) + 4px) 18px 4px",
+            background: "rgba(250,248,243,0.94)",
+            WebkitBackdropFilter: "blur(10px)", backdropFilter: "blur(10px)",
+            borderBottom: `1px solid ${COLORS.line}`,
         }
         : { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 22, minHeight: 48 };
     return (React.createElement("div", { style: headerStyle }, view !== "list" && view !== "calendar" ? (React.createElement(React.Fragment, null,
@@ -2912,7 +2933,7 @@ function Header({ view, onBack, isFavorite, onToggleFavorite, onEdit, editDisabl
                 gap: 4,
                 fontSize: 14,
                 fontWeight: 700,
-                padding: "6px 8px 6px 0",
+                padding: "12px 20px 12px 0",
                 flexShrink: 0,
             } },
             React.createElement(ChevronLeft, { size: 20 }),
@@ -2920,11 +2941,11 @@ function Header({ view, onBack, isFavorite, onToggleFavorite, onEdit, editDisabl
         view === "detail" && (confirmDelete ? (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
             React.createElement("button", { onClick: onConfirmDelete, style: { border: "none", background: COLORS.plum, color: "#fff", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "\u524A\u9664"),
             React.createElement("button", { onClick: onCancelDelete, style: { border: `1px solid ${COLORS.line}`, background: "none", color: COLORS.inkSoft, borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "\u30AD\u30E3\u30F3\u30BB\u30EB"))) : (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4 } },
-            React.createElement("button", { onClick: onToggleFavorite, "aria-label": "\u30D6\u30C3\u30AF\u30DE\u30FC\u30AF", style: { background: isFavorite ? `${COLORS.accent}22` : "none", border: "none", borderRadius: 8, padding: 8, cursor: "pointer", display: "flex" } },
+            React.createElement("button", { onClick: onToggleFavorite, "aria-label": "\u30D6\u30C3\u30AF\u30DE\u30FC\u30AF", style: { background: isFavorite ? `${COLORS.accent}22` : "none", border: "none", borderRadius: 8, padding: 11, cursor: "pointer", display: "flex" } },
                 React.createElement(Bookmark, { size: 19, color: isFavorite ? COLORS.accent : COLORS.inkSoft })),
-            React.createElement("button", { onClick: onEdit, disabled: editDisabled, "aria-label": "\u7DE8\u96C6", style: { background: "none", border: "none", padding: 8, cursor: editDisabled ? "default" : "pointer", display: "flex", opacity: editDisabled ? 0.4 : 1 } },
+            React.createElement("button", { onClick: onEdit, disabled: editDisabled, "aria-label": "\u7DE8\u96C6", style: { background: "none", border: "none", padding: 11, cursor: editDisabled ? "default" : "pointer", display: "flex", opacity: editDisabled ? 0.4 : 1 } },
                 React.createElement(Edit2, { size: 18, color: COLORS.inkSoft })),
-            React.createElement("button", { onClick: onArmDelete, "aria-label": "\u524A\u9664", style: { background: "none", border: "none", padding: 8, cursor: "pointer", display: "flex" } },
+            React.createElement("button", { onClick: onArmDelete, "aria-label": "\u524A\u9664", style: { background: "none", border: "none", padding: 11, cursor: "pointer", display: "flex" } },
                 React.createElement(Trash2, { size: 18, color: COLORS.inkSoft }))))))) : (React.createElement(React.Fragment, null,
         React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3 } },
             view !== "calendar" && React.createElement("div", { style: { fontSize: 10, letterSpacing: "0.18em", fontWeight: 700, color: COLORS.sage } }, "MY KITCHEN"),
