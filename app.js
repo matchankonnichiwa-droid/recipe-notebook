@@ -4338,6 +4338,9 @@ function GroupedIngredientList({ ingredients, ratio }) {
 }
 function DetailView({ recipe, loadingFull, onAddToShoppingList }) {
     const [addedToList, setAddedToList] = useState(false);
+    const [viewerIndex, setViewerIndex] = useState(null);
+    const touchStartX = useRef(0);
+    const photos = [recipe.imageUrl, recipe.imageUrl2, recipe.imageUrl3].filter(Boolean);
     const baseServings = useMemo(() => parseBaseServings(recipe.servings), [recipe.servings]);
     const [targetServings, setTargetServings] = useState(baseServings?.value || null);
     // `recipe.servings` isn't available until the full record loads (see
@@ -4364,7 +4367,7 @@ function DetailView({ recipe, loadingFull, onAddToShoppingList }) {
     };
     return (React.createElement("div", { className: "page-enter" },
         (recipe.imageUrl || recipe.imageUrl2 || recipe.imageUrl3) && (React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 18 } },
-            recipe.imageUrl && React.createElement("img", { src: recipe.imageUrl, alt: "", onError: (e) => {
+            recipe.imageUrl && React.createElement("img", { src: recipe.imageUrl, alt: "", onClick: () => setViewerIndex(photos.indexOf(recipe.imageUrl)), onError: (e) => {
                     e.target.style.display = "none";
                 }, style: {
                     flex: 1,
@@ -4372,11 +4375,12 @@ function DetailView({ recipe, loadingFull, onAddToShoppingList }) {
                     width: "100%",
                     height: 260,
                     objectFit: "cover",
+                    cursor: "pointer",
                     borderRadius: RADIUS.image,
                     border: `1px solid ${COLORS.line}`,
                     boxShadow: SHADOW.soft,
                 } }),
-            recipe.imageUrl2 && React.createElement("img", { src: recipe.imageUrl2, alt: "", onError: (e) => {
+            recipe.imageUrl2 && React.createElement("img", { src: recipe.imageUrl2, alt: "", onClick: () => setViewerIndex(photos.indexOf(recipe.imageUrl2)), onError: (e) => {
                     e.target.style.display = "none";
                 }, style: {
                     flex: 1,
@@ -4384,11 +4388,12 @@ function DetailView({ recipe, loadingFull, onAddToShoppingList }) {
                     width: "100%",
                     height: 260,
                     objectFit: "cover",
+                    cursor: "pointer",
                     borderRadius: RADIUS.image,
                     border: `1px solid ${COLORS.line}`,
                     boxShadow: SHADOW.soft,
                 } }),
-            recipe.imageUrl3 && React.createElement("img", { src: recipe.imageUrl3, alt: "", onError: (e) => {
+            recipe.imageUrl3 && React.createElement("img", { src: recipe.imageUrl3, alt: "", onClick: () => setViewerIndex(photos.indexOf(recipe.imageUrl3)), onError: (e) => {
                     e.target.style.display = "none";
                 }, style: {
                     flex: 1,
@@ -4396,10 +4401,36 @@ function DetailView({ recipe, loadingFull, onAddToShoppingList }) {
                     width: "100%",
                     height: 260,
                     objectFit: "cover",
+                    cursor: "pointer",
                     borderRadius: RADIUS.image,
                     border: `1px solid ${COLORS.line}`,
                     boxShadow: SHADOW.soft,
                 } }))),
+        // 写真をタップすると画面いっぱいに大きく表示する(左右の矢印かスワイプで切り替え、タップで閉じる)
+        viewerIndex !== null && photos[viewerIndex] && (React.createElement("div", { onClick: () => setViewerIndex(null), onTouchStart: (e) => { touchStartX.current = e.touches[0].clientX; }, onTouchEnd: (e) => {
+                const dx = e.changedTouches[0].clientX - touchStartX.current;
+                if (Math.abs(dx) > 50 && photos.length > 1) {
+                    setViewerIndex((viewerIndex + (dx < 0 ? 1 : photos.length - 1)) % photos.length);
+                }
+            }, style: {
+                position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000,
+                background: "rgba(0,0,0,0.92)", display: "flex", alignItems: "center", justifyContent: "center",
+                padding: "calc(env(safe-area-inset-top, 0px) + 56px) 8px calc(env(safe-area-inset-bottom, 0px) + 24px)",
+                overscrollBehavior: "contain",
+            } },
+            React.createElement("img", { src: photos[viewerIndex], alt: "", style: { maxWidth: "100%", maxHeight: "100%", objectFit: "contain", borderRadius: 8 } }),
+            React.createElement("button", { onClick: (e) => { e.stopPropagation(); setViewerIndex(null); }, "aria-label": "閉じる", style: {
+                    position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 8px)", right: 10, width: 44, height: 44,
+                    borderRadius: 22, border: "none", background: "rgba(255,255,255,0.18)", color: "#fff", fontSize: 22, cursor: "pointer",
+                } }, "\u2715"),
+            photos.length > 1 && React.createElement("button", { onClick: (e) => { e.stopPropagation(); setViewerIndex((viewerIndex + photos.length - 1) % photos.length); }, "aria-label": "前の写真", style: {
+                    position: "absolute", left: 6, top: "50%", marginTop: -22, width: 44, height: 44, borderRadius: 22,
+                    border: "none", background: "rgba(255,255,255,0.18)", color: "#fff", fontSize: 24, cursor: "pointer",
+                } }, "\u2039"),
+            photos.length > 1 && React.createElement("button", { onClick: (e) => { e.stopPropagation(); setViewerIndex((viewerIndex + 1) % photos.length); }, "aria-label": "次の写真", style: {
+                    position: "absolute", right: 6, top: "50%", marginTop: -22, width: 44, height: 44, borderRadius: 22,
+                    border: "none", background: "rgba(255,255,255,0.18)", color: "#fff", fontSize: 24, cursor: "pointer",
+                } }, "\u203A"))),
         React.createElement("div", { style: { marginBottom: 4 } },
             React.createElement("h2", { style: { fontFamily: "'Noto Sans JP', sans-serif", fontSize: 25, fontWeight: 800, margin: 0, lineHeight: 1.35, letterSpacing: "-0.025em" } }, recipe.title)),
         (recipe.dishCategory || recipe.meatType || recipe.noodleType || recipe.vegType || recipe.soupType || recipe.riceType || recipe.appliance || (recipe.sourceType && recipe.sourceType !== "other")) && (React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 } },
