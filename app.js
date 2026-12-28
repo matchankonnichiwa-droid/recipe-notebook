@@ -1224,6 +1224,8 @@ async function extractWithClaude(pageText, apiKey) {
       "title": "料理名",
       "servings": "分量の目安(例: 2人分。わからなければ空文字)",
       "totalTime": "レシピ本文に、調理時間・所要時間・寝かせる時間などが書かれている場合だけ、全体でかかる合計の時間を短く書く(例: 20〜30分 / 1時間 / 7日間)。「3日間寝かせて、そのあと4日間寝かせる」のように工程ごとの時間が書かれている場合は、それらを足した合計にする(例: 7日間)。本文に時間の記載がなければ空文字。材料や手順からの推測・見積もりは書かない",
+      "storageFridge": "レシピ本文に冷蔵での保存期間が書かれている場合だけ、短く書く(例: 3日間 / 1週間)。書かれていなければ空文字。一般的な目安からの推測は書かない",
+      "storageFreezer": "レシピ本文に冷凍での保存期間が書かれている場合だけ、短く書く(例: 1か月)。書かれていなければ空文字。一般的な目安からの推測は書かない",
       "ingredients": [{"name": "材料名", "amount": "分量"}],
       "steps": ["手順を短い一文ずつ"],
       "memo": "コツや補足があれば短くまとめる。なければ空文字",
@@ -2499,6 +2501,8 @@ function RecipeNotebook({ apiKey, jinaApiKey, categoryOrder, applianceOrder, ini
                             title: structured.title || "",
                             servings: structured.servings || "",
  totalTime: typeof structured.totalTime === "string" ? structured.totalTime.trim() : "",
+ storageFridge: typeof structured.storageFridge === "string" ? structured.storageFridge.trim() : "",
+ storageFreezer: typeof structured.storageFreezer === "string" ? structured.storageFreezer.trim() : "",
                             ingredients: structured.ingredients || [],
                             steps: structured.steps || [],
                             tags: [],
@@ -2610,6 +2614,8 @@ function RecipeNotebook({ apiKey, jinaApiKey, categoryOrder, applianceOrder, ini
                     title: finalTitle,
                     servings: structured.servings || "",
  totalTime: typeof structured.totalTime === "string" ? structured.totalTime.trim() : "",
+ storageFridge: typeof structured.storageFridge === "string" ? structured.storageFridge.trim() : "",
+ storageFreezer: typeof structured.storageFreezer === "string" ? structured.storageFreezer.trim() : "",
                     ingredients: structured.ingredients || [],
                     steps: structured.steps || [],
                     tags: [],
@@ -3730,7 +3736,7 @@ function AddView({ inputUrl, setInputUrl, inputText, setInputText, extractError,
     const cameraPickerRef = useRef(null);
     useEffect(() => {
         if (addMode === "manual" && !draft) {
-            setDraft({ title: "", servings: "", totalTime: "", ingredients: [], steps: [], tags: [], memo: "", dishCategory: "その他", meatType: null, noodleType: null, vegType: null, soupType: null, riceType: null, appliance: null, sourceUrl: "", sourceType: "other", imageUrl: "", imageUrl2: "", imageUrl3: "" });
+            setDraft({ title: "", servings: "", totalTime: "", storageFridge: "", storageFreezer: "", ingredients: [], steps: [], tags: [], memo: "", dishCategory: "その他", meatType: null, noodleType: null, vegType: null, soupType: null, riceType: null, appliance: null, sourceUrl: "", sourceType: "other", imageUrl: "", imageUrl2: "", imageUrl3: "" });
         } else if (addMode === "image") {
             setTimeout(() => imagePickerRef.current && imagePickerRef.current.click(), 80);
         } else if (addMode === "camera") {
@@ -4244,6 +4250,13 @@ function DraftEditor({ draft, setDraft, onSave, onDiscard, saveError, mode = "cr
         React.createElement("textarea", { value: draft.memo, onChange: (e) => update({ memo: e.target.value }), rows: 2, style: { ...inputStyle, resize: "vertical" } }),
         React.createElement("label", { style: { ...fieldLabelStyle, marginTop: 16 } }, "所要時間(任意)"),
         React.createElement("input", { type: "text", value: draft.totalTime || "", onChange: (e) => update({ totalTime: e.target.value }), placeholder: "例: 20〜30分 / 7日間", style: inputStyle }),
+        React.createElement("label", { style: { ...fieldLabelStyle, marginTop: 16 } }, "保存期間(任意)"),
+        React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 8 } },
+            React.createElement("span", { style: { width: 40, fontSize: 13, fontWeight: 700, color: COLORS.sage, flexShrink: 0 } }, "冷蔵"),
+            React.createElement("input", { type: "text", value: draft.storageFridge || "", onChange: (e) => update({ storageFridge: e.target.value }), placeholder: "例: 3日間", style: { ...inputStyle, marginBottom: 0 } })),
+        React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
+            React.createElement("span", { style: { width: 40, fontSize: 13, fontWeight: 700, color: COLORS.sage, flexShrink: 0 } }, "冷凍"),
+            React.createElement("input", { type: "text", value: draft.storageFreezer || "", onChange: (e) => update({ storageFreezer: e.target.value }), placeholder: "例: 1か月", style: { ...inputStyle, marginBottom: 0 } })),
         // 写真・文章・手入力で追加したレシピにも、元の投稿のURLを持たせられるようにする
         // (入れておくと、レシピ詳細に「元の投稿を見る」が出る)。編集画面でも同じ欄を使う。
         React.createElement("label", { style: { ...fieldLabelStyle, marginTop: 16 } }, "元のレシピのURL(任意)"),
@@ -4471,6 +4484,20 @@ function DetailView({ recipe, loadingFull, onAddToShoppingList }) {
                     fontSize: 11.5, fontWeight: 700, color: COLORS.mustard, background: "#F5EDE1",
                     borderRadius: 999, padding: "4px 11px",
                 } }, recipe.appliance))),
+        // 所要時間・保存期間(冷蔵/冷凍)は、下にスクロールしなくても見えるように、タイトルとタグのすぐ下に別枠で出す
+        (recipe.totalTime || recipe.storageFridge || recipe.storageFreezer) && (React.createElement("div", { style: {
+                background: COLORS.paperCard, border: `1px solid ${COLORS.line}`, borderRadius: 16,
+                padding: "8px 16px", margin: "4px 0 12px",
+            } },
+                recipe.totalTime && React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "baseline", lineHeight: 1.9 } },
+                    React.createElement("span", { style: { width: 62, fontSize: 12, fontWeight: 700, color: COLORS.sage, flexShrink: 0 } }, "所要時間"),
+                    React.createElement("span", { style: { fontSize: 14.5, fontWeight: 700, color: COLORS.ink } }, recipe.totalTime)),
+                recipe.storageFridge && React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "baseline", lineHeight: 1.9 } },
+                    React.createElement("span", { style: { width: 62, fontSize: 12, fontWeight: 700, color: COLORS.sage, flexShrink: 0 } }, "冷蔵保存"),
+                    React.createElement("span", { style: { fontSize: 14.5, fontWeight: 700, color: COLORS.ink } }, recipe.storageFridge)),
+                recipe.storageFreezer && React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "baseline", lineHeight: 1.9 } },
+                    React.createElement("span", { style: { width: 62, fontSize: 12, fontWeight: 700, color: COLORS.sage, flexShrink: 0 } }, "冷凍保存"),
+                    React.createElement("span", { style: { fontSize: 14.5, fontWeight: 700, color: COLORS.ink } }, recipe.storageFreezer)))),
         baseServings ? (React.createElement(ServingsAdjuster, { baseValue: baseServings.value, suffix: baseServings.suffix || "人分", value: targetServings, onChange: setTargetServings })) : (recipe.servings && React.createElement("p", { style: { color: COLORS.inkSoft, fontSize: 13, margin: "4px 0 0" } }, recipe.servings)),
         recipe.ingredients?.length > 0 && (React.createElement("button", { onClick: handleAddToShoppingList, style: {
                 display: "flex",
@@ -4513,8 +4540,6 @@ function DetailView({ recipe, loadingFull, onAddToShoppingList }) {
             } },
             React.createElement(Link2, { size: 13 }),
             " \u5143\u306E\u6295\u7A3F\u3092\u898B\u308B")),
-        recipe.totalTime && (React.createElement(SectionBlock, { title: "\u6240\u8981\u6642\u9593" },
-            React.createElement("p", { style: { fontSize: 15, fontWeight: 700, lineHeight: 1.6, margin: 0, color: COLORS.ink } }, recipe.totalTime))),
         React.createElement(SectionBlock, { title: "\u6750\u6599" }, loadingFull ? (React.createElement("p", { style: { fontSize: 13, color: COLORS.inkSoft, display: "flex", alignItems: "center", gap: 6 } }, React.createElement(Loader2, { size: 14, className: "spin" }), "\u8AAD\u307F\u8FBC\u307F\u4E2D...")) : recipe.ingredients?.length ? (React.createElement(GroupedIngredientList, { ingredients: recipe.ingredients, ratio: ratio })) : (React.createElement("p", { style: { fontSize: 13, color: COLORS.inkSoft } }, "\u6750\u6599\u306E\u8A18\u8F09\u306A\u3057"))),
         React.createElement(SectionBlock, { title: "\u624B\u9806" }, loadingFull ? (React.createElement("p", { style: { fontSize: 13, color: COLORS.inkSoft, display: "flex", alignItems: "center", gap: 6 } }, React.createElement(Loader2, { size: 14, className: "spin" }), "\u8AAD\u307F\u8FBC\u307F\u4E2D...")) : recipe.steps?.length ? (React.createElement("ol", { style: { margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10 } }, recipe.steps.map((s, i) => (React.createElement("li", { key: i, style: { fontSize: 14, lineHeight: 1.7 } }, s))))) : (React.createElement("p", { style: { fontSize: 13, color: COLORS.inkSoft } }, "\u624B\u9806\u306E\u8A18\u8F09\u306A\u3057"))),
         recipe.memo && (React.createElement(SectionBlock, { title: "\u30E1\u30E2" },
